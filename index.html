@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Survive The Amaconda</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./scenes/backdrops.js" defer></script>
+    <script src="./scenes/stages.js" defer></script>
+    <script src="./objects/progression.js" defer></script>
+    <script src="./objects/player/player.js" defer></script>
+    <script src="./objects/mob/amaconda.js" defer></script>
+    <script src="./objects/drops/drops.js" defer></script>
+    <script src="./objects/items/supplies.js" defer></script>
+    <script src="./objects/weapons/weapons.js" defer></script>
+    <script src="./objects/items/sets.js" defer></script>
+    <script src="./objects/mob/boss.js" defer></script>
+    <script src="./scenes/music.js" defer></script>
+    <script src="./scenes/audio.js" defer></script>
+    <script src="./scenes/actors.js" defer></script>
+    <script src="./scenes/combat-fx.js" defer></script>
+    <script src="./scenes/stage-renderer.js" defer></script>
+    <script src="./scenes/stage-run.js" defer></script>
+    <script src="./scenes/art-preview.js" defer></script>
+    <script src="./scenes/level-up.js" defer></script>
+    <script src="./game.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <div id="home-view">
+      <header class="hero" id="scene-preview">
+        <img class="hero-art" id="scene-art" src="./assets/scenes/main-screen.png"
+          alt="무너진 도시의 달빛 아래 생존자를 에워싼 두 아마콘다">
+        <div class="hero-copy" aria-live="polite">
+          <p class="scene-label" id="scene-label" hidden></p>
+          <h1 id="scene-title">Survive The <em>Amaconda</em></h1>
+          <p id="scene-description">5분간 아마콘다 떼를 버티고, 세 도시를 삼킨 거대 보스를 쓰러뜨리세요.</p>
+          <div class="tools">
+            <button type="button" class="action-primary" id="home-action" disabled>이어하기</button>
+            <button type="button" class="action-primary" id="new-game">처음부터 하기</button>
+          </div>
+          <small id="save-info"></small>
+          <div class="tools audio-tools">
+          <button class="action-secondary" data-music></button>
+          <button class="action-secondary" data-audio></button></div>
+        </div>
+      </header>
+
+      <div class="boss-lineup" id="boss-lineup" aria-label="세 밤의 보스"></div>
+      <details class="field-guide"><summary>생존 도감 · 전장과 장비</summary>
+      <section class="gallery-section" aria-labelledby="scene-heading">
+        <h2 id="scene-heading">장면</h2>
+        <div class="scene-picker" id="scene-picker" role="group" aria-label="미리 볼 장면"></div>
+      </section>
+
+      <section class="gallery-section" aria-labelledby="sprite-heading">
+        <h2 id="sprite-heading">플레이어와 아마콘다</h2>
+        <div class="sprite-gallery">
+          <figure>
+            <img src="./assets/player/survivor.png" alt="" loading="lazy">
+            <figcaption>생존자</figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/mob/amaconda-normal.png" alt="" loading="lazy">
+            <figcaption>아마콘다 <span>Normal</span></figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/mob/amaconda-striped.png" alt="" loading="lazy">
+            <figcaption>아마콘다 <span>Striped</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="gallery-section" aria-labelledby="supplies-heading">
+        <h2 id="supplies-heading">드롭과 보급품</h2>
+        <div class="inventory-gallery">
+          <section aria-labelledby="drops-heading">
+            <h3 id="drops-heading">밤에 얻는 드롭</h3>
+            <ul>
+              <li><img src="./assets/drops/snakeskin.png" alt="" loading="lazy"><span>허물<small>캐릭터 경험치</small></span></li>
+              <li><img src="./assets/drops/fang.png" alt="" loading="lazy"><span>이빨<small>무기 경험치</small></span></li>
+              <li><img src="./assets/drops/meat.png" alt="" loading="lazy"><span>고기<small>체력 회복 · 경험치</small></span></li>
+              <li><img src="./assets/drops/venom-sac.png" alt="" loading="lazy"><span>독주머니<small>쉘터에서 쓸 돈</small></span></li>
+            </ul>
+          </section>
+          <section aria-labelledby="items-heading">
+            <h3 id="items-heading">쉘터 보급품</h3>
+            <ul>
+              <li><img src="./assets/items/antidote.png" alt="" loading="lazy"><span>해독제<small>체력 회복</small></span></li>
+              <li><img src="./assets/items/boots.png" alt="" loading="lazy"><span>신발<small>기본 이동속도 증가</small></span></li>
+              <li><img src="./assets/items/protective-vest.png" alt="" loading="lazy"><span>방검복<small>최대 체력 증가</small></span></li>
+              <li><img src="./assets/items/flute.png" alt="" loading="lazy"><span>피리<small>불면 주변 적 감속</small></span></li>
+            </ul>
+          </section>
+          <section aria-labelledby="weapons-heading">
+            <h3 id="weapons-heading">무기</h3>
+            <ul>
+              <li><img src="./assets/weapons/machete.png" alt="" loading="lazy"><span>마체테<small>근거리</small></span></li>
+              <li><img src="./assets/weapons/spiked-club.png" alt="" loading="lazy"><span>가시 곤봉<small>근거리</small></span></li>
+              <li><img src="./assets/weapons/crossbow.png" alt="" loading="lazy"><span>석궁<small>원거리</small></span></li>
+              <li><img src="./assets/weapons/slingshot.png" alt="" loading="lazy"><span>새총<small>원거리</small></span></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+      </details>
+      </div>
+
+      <section id="night-view" hidden aria-labelledby="night-heading">
+        <header class="play-header">
+          <div>
+            <p id="night-number" class="eyebrow"></p>
+            <h1 id="night-heading">맨해튼 폐허</h1>
+          </div>
+          <div class="tools"><button class="action-secondary" data-music></button>
+          <button class="action-secondary" data-audio></button>
+          <button type="button" class="action-secondary" id="pause-action">일시정지</button></div>
+        </header>
+        <div class="night-hud">
+          <div class="health-stat">
+            <span id="night-health-text">체력 100 / 100</span>
+            <progress id="night-health" max="100" value="100" aria-label="체력"></progress>
+          </div>
+          <div class="timer-stat"><span id="timer-label">보스까지</span><strong id="night-timer">5:00</strong></div>
+          <div><span>코인</span><strong id="night-cash">0</strong></div>
+          <div><span>처치</span><strong id="night-kills">0</strong></div>
+          <div class="growth-stat"><span id="night-level">생존자 Lv. 1</span><span id="night-weapon"></span></div>
+        </div>
+        <div class="route-strip" id="boss-strip">
+          <img id="boss-icon" alt="">
+          <strong id="boss-label"></strong>
+          <progress id="boss-progress" max="100" value="0" aria-label="보스 등장까지 진행도"></progress>
+          <span id="boss-status"></span>
+        </div>
+        <div class="arena-frame">
+          <canvas id="arena" width="960" height="540" role="img" aria-label="맨해튼 폐허 전투 구역" tabindex="-1"></canvas>
+          <div class="pause-overlay" id="pause-overlay" hidden>
+            <p>일시정지</p>
+            <span id="pause-hint"></span>
+            <div class="tools">
+              <button type="button" class="action-secondary" id="save-exit">저장 후 타이틀로</button>
+              <button type="button" class="action-secondary" id="retreat">쉘터로 철수</button>
+            </div>
+            <button type="button" id="resume-action" class="action-primary">계속하기</button>
+          </div>
+        </div>
+        <div class="play-controls">
+          <p>이동 <kbd>WASD</kbd> / 방향키 <span aria-hidden="true">·</span> 자동 공격 · 자동 줍기 <span class="drag-tip">· 화면 드래그로 이동</span></p>
+          <div class="d-pad" aria-label="터치 이동">
+            <button type="button" data-move="up" aria-label="위로 이동">↑</button>
+            <button type="button" data-move="left" aria-label="왼쪽으로 이동">←</button>
+            <button type="button" data-move="down" aria-label="아래로 이동">↓</button>
+            <button type="button" data-move="right" aria-label="오른쪽으로 이동">→</button>
+          </div>
+          <button type="button" class="action-secondary" id="dash-action">회피 (Space)</button>
+          <button type="button" class="action-secondary" id="flute-action" hidden>피리 불기 (F)</button>
+        </div>
+      </section>
+
+      <section id="shelter-view" hidden aria-labelledby="shelter-heading">
+        <header class="shelter-hero">
+          <div>
+            <p class="eyebrow">낮 · 쉘터</p>
+            <h1 id="shelter-heading">아침이 밝았습니다</h1>
+            <p id="dawn-summary" aria-live="polite"></p>
+          </div>
+        </header>
+        <div class="shelter-toolbar">
+          <div>
+            <strong id="shelter-money"></strong>
+            <span id="shelter-health"></span>
+          </div>
+          <div>
+            <button class="action-secondary" data-music></button>
+          <button class="action-secondary" data-audio></button>
+            <button type="button" class="action-secondary" data-home>타이틀로</button>
+            <button type="button" class="action-primary" id="next-night">다음 밤 시작</button>
+          </div>
+        </div>
+        <div id="briefing"></div>
+        <p class="shop-notice" id="shop-notice" role="status"></p>
+        <details class="growth-guide">
+          <summary>능력과 진화 조합</summary>
+          <div class="growth-catalogs" id="shelter-growth"></div>
+        </details>
+        <section class="shop-section" aria-labelledby="shop-items-heading">
+          <h2 id="shop-items-heading">보급품과 강화</h2>
+          <div class="shop-grid" id="supply-shop"></div>
+          <div class="set-list" id="set-list"></div>
+        </section>
+        <section class="shop-section" aria-labelledby="shop-weapons-heading">
+          <h2 id="shop-weapons-heading">무기 장비</h2>
+          <div class="shop-grid" id="weapon-shop"></div>
+        </section>
+      </section>
+
+      <section id="practice-view" class="defeat-view" hidden aria-labelledby="practice-heading">
+        <p class="eyebrow">보스 연습전</p>
+        <h1 id="practice-heading"></h1>
+        <p id="practice-summary"></p>
+        <div class="defeat-actions">
+          <button type="button" class="action-primary" id="practice-again">다시 연습</button>
+          <button type="button" class="action-secondary" data-home>타이틀로</button>
+        </div>
+      </section>
+      <section id="defeat-view" class="defeat-view" hidden aria-labelledby="defeat-heading">
+        <p class="eyebrow" id="defeat-location"></p>
+        <h1 id="defeat-heading">새벽을 맞지 못했습니다</h1>
+        <p id="defeat-summary"></p>
+        <div class="defeat-actions">
+          <button type="button" class="action-primary" id="retry-action">다시 도전</button>
+          <button type="button" class="action-secondary" id="defeat-shelter">쉘터로</button>
+          <button type="button" class="action-secondary" data-home>타이틀로</button>
+        </div>
+      </section>
+      <dialog id="level-dialog" class="level-dialog" aria-labelledby="level-heading">
+        <h2 id="level-heading"></h2>
+        <p>클릭 또는 숫자 1 ~ 3으로 하나를 선택하세요.</p>
+        <div class="level-choices" id="level-choices"></div>
+        <button id="reroll" class="action-secondary" type="button"></button>
+        <details class="growth-guide">
+          <summary>보유 능력과 진화 조합</summary>
+          <div id="level-guide"></div>
+        </details>
+      </dialog>
+    </main>
+  </body>
+</html>
