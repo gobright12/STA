@@ -145,15 +145,14 @@
           </div>
         </div>
         <div class="play-controls">
-          <p>이동 <kbd>WASD</kbd> / 방향키 <span aria-hidden="true">·</span> 자동 공격 · 자동 줍기 <span class="drag-tip">· 화면 드래그로 이동</span></p>
-          <div class="d-pad" aria-label="터치 이동">
-            <button type="button" data-move="up" aria-label="위로 이동">↑</button>
-            <button type="button" data-move="left" aria-label="왼쪽으로 이동">←</button>
-            <button type="button" data-move="down" aria-label="아래로 이동">↓</button>
-            <button type="button" data-move="right" aria-label="오른쪽으로 이동">→</button>
+          <p><span class="key-tip">이동 <kbd>WASD</kbd> / 방향키</span><span class="drag-tip">조이스틱을 끌어 이동</span> · 자동 공격 · 자동 줍기</p>
+          <div id="joystick" role="group" aria-label="이동 조이스틱">
+            <span class="stick-knob"></span>
           </div>
-          <button type="button" class="action-secondary" id="dash-action">회피 (Space)</button>
-          <button type="button" class="action-secondary" id="flute-action" hidden>피리 불기 (F)</button>
+          <div class="play-actions">
+            <button type="button" class="action-secondary" id="dash-action" aria-keyshortcuts="Space">회피</button>
+            <button type="button" class="action-secondary" id="flute-action" aria-keyshortcuts="F" hidden>피리 불기</button>
+          </div>
         </div>
       </section>
 

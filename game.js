@@ -44,6 +44,9 @@ const directions = {
   KeyS: 'down', ArrowDown: 'down', KeyD: 'right', ArrowRight: 'right',
 };
 const heldInputs = new Map();
+const joystick = document.querySelector('#joystick');
+const knob = joystick.querySelector('.stick-knob');
+let stick = null;
 
 const newGame = document.querySelector('#new-game');
 const saveExit = document.querySelector('#save-exit');
@@ -213,11 +216,11 @@ function updateNightHud(current) {
     saveNight();
   }
   nightHud.dash.disabled = current.dashDelay > 0;
-  setText(nightHud.dash, current.dashDelay > 0 ? '회피 ' + current.dashDelay.toFixed(1) + '초' : '회피 (Space)');
+  setText(nightHud.dash, current.dashDelay > 0 ? '회피 ' + current.dashDelay.toFixed(1) + '초' : '회피');
   fluteAction.hidden = state.upgrades.flute === 0;
   const fluteCooling = current.fluteDelay > 0;
   fluteAction.disabled = fluteCooling;
-  setText(fluteAction, fluteCooling ? '피리 대기 ' + Math.ceil(current.fluteDelay) + '초' : '피리 불기 (F)');
+  setText(fluteAction, fluteCooling ? '피리 대기 ' + Math.ceil(current.fluteDelay) + '초' : '피리 불기');
 }
 
 // Practice uses a separate loadout and never enters the campaign settlement path.
@@ -237,7 +240,7 @@ function practiceLoadout(stage) {
 function startNight(practice = null, snapshot = null) {
   const stage = practice ?? expeditionStages[campaign.stage];
   if (activeView === 'night' || !stage) return;
-  heldInputs.clear();
+  resetMovement();
   pauseOverlay.hidden = true;
   pauseAction.textContent = '일시정지';
   const loadout = practice ? practiceLoadout(stage) : campaign;
@@ -270,7 +273,7 @@ function startNight(practice = null, snapshot = null) {
 }
 
 function finishNight(survived, completed) {
-  heldInputs.clear();
+  resetMovement();
   night = null;
   if (completed.practice) {
     const stage = completed.stage;
@@ -433,8 +436,13 @@ views.shelter.addEventListener('click', event => {
   (replacement.disabled ? nextNight : replacement).focus({ preventScroll: true });
 });
 
+function resetMovement() {
+  heldInputs.clear();
+  releaseStick();
+}
+
 function updateMovement() {
-  if (!night) return;
+  if (!night || stick) return;
   const active = new Set(heldInputs.values());
   night.axes.x = Number(active.has('right')) - Number(active.has('left'));
   night.axes.y = Number(active.has('down')) - Number(active.has('up'));
@@ -443,8 +451,7 @@ function updateMovement() {
 function setPause(paused) {
   if (!night || activeView !== 'night' || effectDialog.open) return;
   if (night.clearTime !== null && paused) return;
-  heldInputs.clear();
-  updateMovement();
+  resetMovement();
   night.setPaused(paused);
   sound.music(paused || night.clearTime !== null ? '' : night.boss ? 'boss' : night.stage.id);
   if (paused) saveNight();
@@ -472,7 +479,17 @@ document.addEventListener('click', event => {
 }, true);
 document.addEventListener('keydown', sound.unlock, { once: true });
 
-nightHud.dash.addEventListener('click', () => night?.dash());
+// Browsers may omit click for a second finger while the joystick is held.
+function bindAction(button, action) {
+  button.addEventListener('pointerdown', event => {
+    if (!button.disabled && event.pointerType === 'touch') action();
+  });
+  button.addEventListener('click', event => {
+    if (event.pointerType !== 'touch') action();
+  });
+}
+bindAction(nightHud.dash, () => night?.dash());
+bindAction(fluteAction, () => night?.playFlute());
 views.night.addEventListener('click', event => {
   if (event.target.closest('button') && night && !night.paused) canvas.focus({ preventScroll: true });
 });
@@ -513,7 +530,6 @@ nextNight.addEventListener('click', () => {
 retryAction.addEventListener('click', () => startNight());
 pauseAction.addEventListener('click', () => setPause(!night?.paused));
 resumeAction.addEventListener('click', () => setPause(false));
-fluteAction.addEventListener('click', () => night?.playFlute());
 document.querySelector('#defeat-shelter').addEventListener('click', () => openShelter());
 
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', showHome);
@@ -548,42 +564,57 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) setPause(true);
 });
 
-for (const button of document.querySelectorAll('[data-move]')) {
-  button.addEventListener('pointerdown', event => {
-    if (!night || night.paused || event.button !== 0) return;
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    heldInputs.set(event.pointerId, button.dataset.move);
-    updateMovement();
-  });
-  for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    button.addEventListener(eventName, event => {
-      if (heldInputs.delete(event.pointerId)) updateMovement();
-    });
+function releaseStick() {
+  if (stick) {
+    const { target, id } = stick;
+    stick = null;
+    if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
+    knob.style.transform = '';
+    joystick.classList.remove('active');
+  }
+  updateMovement();
+}
+
+function steer(event) {
+  if (event.pointerId !== stick?.id || !night || night.paused) return;
+  const dx = event.clientX - stick.x;
+  const dy = event.clientY - stick.y;
+  const distance = Math.hypot(dx, dy);
+  const scale = distance < 5 ? 0 : 1 / Math.max(distance, stick.radius);
+  night.axes.x = dx * scale;
+  night.axes.y = dy * scale;
+  if (stick.target === joystick) {
+    const x = night.axes.x * stick.radius;
+    const y = night.axes.y * stick.radius;
+    knob.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+  } else if (distance > 44) {
+    stick.x = event.clientX - 44 * dx / distance;
+    stick.y = event.clientY - 44 * dy / distance;
   }
 }
 
-// Drag from anywhere on the arena like an analog stick.
-let stick = null;
-canvas.addEventListener('pointerdown', event => {
-  if (!night || night.paused || event.button !== 0 || stick) return;
-  stick = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  canvas.setPointerCapture(stick.id);
-});
-canvas.addEventListener('pointermove', event => {
-  if (event.pointerId !== stick?.id || !night || night.paused) return;
-  const dx = event.clientX - stick.x, dy = event.clientY - stick.y;
-  const length = Math.hypot(dx, dy);
-  const scale = Math.max(length, 32);
-  night.axes = length < 4 ? { x: 0, y: 0 } : { x: dx / scale, y: dy / scale };
-  if (length > 44) {
-    stick.x = event.clientX - 44 * dx / length;
-    stick.y = event.clientY - 44 * dy / length;
+for (const target of [joystick, canvas]) {
+  target.addEventListener('pointerdown', event => {
+    if (!night || night.paused || stick || event.button !== 0) return;
+    // Touch gestures on the arena are reserved for page scrolling.
+    if (target === canvas && event.pointerType === 'touch') return;
+    event.preventDefault();
+    const id = event.pointerId;
+    target.setPointerCapture(id);
+    if (target === joystick) {
+      const rect = joystick.getBoundingClientRect();
+      const radius = (joystick.clientWidth - knob.offsetWidth) / 2;
+      stick = { target, id, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, radius };
+      joystick.classList.add('active');
+    } else {
+      stick = { target, id, x: event.clientX, y: event.clientY, radius: 32 };
+    }
+    steer(event);
+  });
+  target.addEventListener('pointermove', steer);
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    target.addEventListener(name, event => {
+      if (event.pointerId === stick?.id) releaseStick();
+    });
   }
-});
-canvas.addEventListener('lostpointercapture', event => {
-  if (stick?.id === event.pointerId) {
-    stick = null;
-    updateMovement();
-  }
-});
+}

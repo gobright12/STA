@@ -43,8 +43,7 @@ function showLevelChoice(current, pending, redraw = false, previous = null) {
     sound.music('');
     sound.play('level');
   }
-  heldInputs.clear();
-  updateMovement();
+  resetMovement();
   const weapon = current.campaign.weapon;
   const title = pending.kind === 'character' ? '캐릭터' : weapons[weapon].name;
   const catalog = effectCatalogs[pending.kind];
